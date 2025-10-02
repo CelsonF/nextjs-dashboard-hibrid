@@ -1,5 +1,10 @@
 import { GetServerSideProps } from 'next';
 import { useEffect, useState } from 'react';
+import styles from '../components/Dashboard.module.css';
+import Button from '../components/Button';
+import Input from '../components/Input';
+import { useMetrics } from '../hooks/useMetrics';
+import { useEditingMetric } from '../hooks/useEditingMetric';
 
 type Metric = {
   id: number;
@@ -12,9 +17,9 @@ type Props = {
 };
 
 export default function Dashboard({ initialMetrics }: Props) {
-  const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
+  const { metrics, setMetrics } = useMetrics(initialMetrics);
+  const { editingMetric, handleEdit, handleChange, resetEditing } = useEditingMetric();
   const [loading, setLoading] = useState(false);
-  const [editingMetric, setEditingMetric] = useState<Metric | null>(null);
 
   useEffect(() => {
     const eventSource = new EventSource('/api/metrics-stream');
@@ -25,11 +30,7 @@ export default function Dashboard({ initialMetrics }: Props) {
     };
 
     return () => eventSource.close();
-  }, []);
-
-  const handleEdit = (metric: Metric) => {
-    setEditingMetric(metric);
-  };
+  }, [setMetrics]);
 
   const handleSave = async () => {
     if (!editingMetric) return;
@@ -43,67 +44,71 @@ export default function Dashboard({ initialMetrics }: Props) {
     const res = await fetch('/api/metrics');
     const updatedMetrics: Metric[] = await res.json();
     setMetrics(updatedMetrics);
-    setEditingMetric(null);
+    resetEditing();
     setLoading(false);
   };
 
-  const handleChange = (field: keyof Metric, value: string | number) => {
-    if (editingMetric) {
-      setEditingMetric({ ...editingMetric, [field]: value });
-    }
-  };
-
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1>📊 Dashboard Híbrido</h1>
-      {loading && <p>Atualizando dados...</p>}
+    <div className={styles.dashboardContainer}>
+      <h1 className={styles.title}>📊 Dashboard Híbrido</h1>
+      {loading && <p className={styles.loading}>Atualizando dados...</p>}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '2rem' }}>
-        <thead>
-          <tr>
-            <th style={{ border: '1px solid #ddd', padding: '8px' }}>ID</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px' }}>Nome</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px' }}>Valor</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px' }}>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {metrics.map((metric) => (
-            <tr key={metric.id}>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>{metric.id}</td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>
-                {editingMetric?.id === metric.id ? (
-                  <input
-                    type="text"
-                    value={editingMetric.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
-                  />
-                ) : (
-                  metric.name
-                )}
-              </td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>
-                {editingMetric?.id === metric.id ? (
-                  <input
-                    type="number"
-                    value={editingMetric.value}
-                    onChange={(e) => handleChange('value', Number(e.target.value))}
-                  />
-                ) : (
-                  metric.value
-                )}
-              </td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>
-                {editingMetric?.id === metric.id ? (
-                  <button onClick={handleSave}>Salvar</button>
-                ) : (
-                  <button onClick={() => handleEdit(metric)}>Editar</button>
-                )}
-              </td>
+      <div className={styles.dashboardTableWrapper}>
+        <table className={styles.dashboardTable}>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nome</th>
+              <th>Valor</th>
+              <th>Ações</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {metrics.map((metric) => (
+              <tr key={metric.id}>
+                <td>{metric.id}</td>
+                <td>
+                  {editingMetric?.id === metric.id ? (
+                    <Input
+                      type="text"
+                      value={editingMetric.name}
+                      onChange={(e) => handleChange('name', e.target.value)}
+                      placeholder="Digite o nome"
+                      variant="outlined"
+                    />
+                  ) : (
+                    metric.name
+                  )}
+                </td>
+                <td>
+                  {editingMetric?.id === metric.id ? (
+                    <Input
+                      type="number"
+                      value={editingMetric.value}
+                      onChange={(e) => handleChange('value', Number(e.target.value))}
+                      placeholder="Digite o valor"
+                      variant="outlined"
+                    />
+                  ) : (
+                    metric.value
+                  )}
+                </td>
+                <td>
+                  {editingMetric?.id === metric.id ? (
+                    <Button onClick={handleSave} disabled={loading} variant="primary">
+                      Salvar
+                    </Button>
+                  ) : (
+                    <Button onClick={() => handleEdit(metric)} variant="secondary">
+                      Editar
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
