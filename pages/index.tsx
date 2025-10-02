@@ -1,11 +1,7 @@
-import Link from 'next/link';
+import Dashboard from '../components/Dashboard';
 
-export default function Home() {
-  return (
-    <div style={{ padding: '2rem' }}>
-      <h1>🚀 Next.js Dashboard Híbrido (TypeScript)</h1>
-      <p>Exemplo de SSR + CSR em Next.js com TypeScript.</p>
-      <Link href="/dashboard">Ir para o Dashboard</Link>
-    </div>
-  );
-}
+const Home: React.FC = () => {
+  return <Dashboard />;
+};
+
+export default Home;
